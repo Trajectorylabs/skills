@@ -1,7 +1,7 @@
 {
   "name": "trajectory",
   "displayName": "Trajectory",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Skills for setting up benchmarks, running evals and training, and investigating runs on Trajectory with the Trajectory SDK.",
   "author": {
     "name": "Trajectory"

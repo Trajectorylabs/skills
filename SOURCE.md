@@ -15,13 +15,11 @@ A workflow in that repository opens a pull request here whenever they change on 
 
 ## Base skills
 
-`skills/trajectory/` and `skills/agent-feedback/` come from
-`Trajectorylabs/trajectory-platform` at `docs/.mintlify/skills/`, which also publishes them
-on the docs site and in the `trajectory-sdk` wheel.
+Copy these files from the public docs site when the guides change. The SHA-256
+checksums identify the copies published here.
 
-- Base skills copied from `Trajectorylabs/trajectory-platform` at `d994966c423116063ce97fd2d841f11eaffddf17` (`main`, 2026-11-17).
-
-Nothing refreshes these two yet: copy them again by hand when they change there.
+- [`trajectory`](https://docs.trajectory.ai/.well-known/skills/trajectory/SKILL.md) — `cd976cd815aed7884abe5b1772d5fcd6f514d81fc13fd4b79d1914c5f31e7ff2`
+- [`agent-feedback`](https://docs.trajectory.ai/.well-known/skills/agent-feedback/SKILL.md) — `e649825276e8f7a07291bd932eba59a29d48b36b4917d1db0ec765918c984dfd`
 
 ## Maintained here
 

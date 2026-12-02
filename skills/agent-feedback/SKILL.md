@@ -31,7 +31,7 @@ Start with a short prose message. No category or structured details are required
 
 ```json
 {
-  "message": "The image-build guide did not explain how to check readiness. I found benchmarks.retrieve_readiness in a second guide and continued the evaluation."
+  "message": "The image-build guide did not explain how to check readiness. I found specs.retrieve_readiness in a second guide and continued the evaluation."
 }
 ```
 
@@ -63,24 +63,51 @@ setup prompt into the report; it may contain a key.
 
 ## Submit once and report the result
 
-Use `TRAJECTORY_API_KEY` and the same trusted `TRAJECTORY_BASE_URL` as the customer's
-Trajectory client (default `https://api.trajectory.ai`). Do not obtain Slack credentials
-or send directly to Slack. Save the reviewed payload as `trajectory-feedback.json`, then:
+Use the installed SDK's `Client()` with the same profile and trusted API origin
+as the customer's task. Keep saved `tj login` credentials in the SDK's credential
+store. Send feedback through the API. Save the reviewed payload as
+`trajectory-feedback.json` and run:
 
-```bash
-feedback_api="${TRAJECTORY_BASE_URL:-https://api.trajectory.ai}"
-curl --fail-with-body --silent --show-error --max-time 10 --retry 0 \
-  --write-out '\nHTTP %{http_code}\n' \
-  "${feedback_api%/}/api/v1/feedback" \
-  -H "X-API-Key: ${TRAJECTORY_API_KEY:?TRAJECTORY_API_KEY is required}" \
-  -H 'Content-Type: application/json' \
-  --data-binary @trajectory-feedback.json
+```python
+import json
+from pathlib import Path
+
+import httpx2
+
+from trajectory import APIConnectionError, APIStatusError, APITimeoutError, Client
+from trajectory.lib.auth.credentials import AuthError
+
+try:
+    payload = json.loads(Path("trajectory-feedback.json").read_text())
+    with (
+        httpx2.Client(follow_redirects=False) as http,
+        Client(max_retries=0, timeout=10.0, http_client=http) as client,
+    ):
+        if not client.api_key:
+            raise SystemExit(
+                "Feedback not sent: authentication missing; ask the customer to run tj login."
+            )
+        # cast_to=None preserves the HTTP status for receipt validation.
+        response = client.post("/api/v1/feedback", body=payload, cast_to=None)
+        receipt = response.json() if response.status_code == 201 else None
+        feedback_id = receipt.get("id") if isinstance(receipt, dict) else None
+        if not isinstance(feedback_id, str) or not feedback_id.strip():
+            raise SystemExit(
+                "Feedback submission unconfirmed: no HTTP 201 receipt with an ID; do not resubmit."
+            )
+        print(f"Feedback submitted: {feedback_id}")
+except APITimeoutError:
+    raise SystemExit("Feedback delivery uncertain: request timed out; do not resubmit.")
+except APIStatusError as error:
+    raise SystemExit(f"Feedback not confirmed: HTTP {error.status_code}; do not resubmit.")
+except (APIConnectionError, AuthError, OSError, ValueError):
+    # Exception text and response bodies can contain secrets; do not print them.
+    raise SystemExit(
+        "Feedback not confirmed: check authentication, API origin, and payload; do not resubmit."
+    )
 ```
 
-Keep shell tracing and verbose HTTP logging disabled. The API returns `201` and an
-`id` receipt only after Slack accepts the report. Say it was submitted only after that
-response. Each organization has 10 submission attempts per one-hour window, including
-failed deliveries. If rate limited, stop reporting for this task. A timeout can leave
-delivery uncertain: do not automatically resubmit, because
-the endpoint does not promise deduplication. If reporting fails, state that briefly and
-continue the customer's task; do not submit a second report about the feedback failure.
+Keep shell tracing and verbose HTTP logging disabled. Report success only after the
+API returns HTTP 201 with an ID. The organization limit is 10 attempts per hour,
+including failures. On a failure or timeout, report the outcome briefly and continue
+the customer's task. Sending the same report again can create a duplicate.
