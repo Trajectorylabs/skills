@@ -84,7 +84,7 @@ only check, so keep these tools on "ask". See https://docs.trajectory.ai for the
 
 | Skill | What it does |
 | --- | --- |
-| [`trajectory`](skills/trajectory/SKILL.md) | The base skill: connect to Trajectory, find the SDK's bundled guides, link what you report, and the ground rules for integrating a benchmark, evaluating, training and serving. |
+| [`trajectory`](skills/trajectory/SKILL.md) | The base skill: connect to Trajectory, find guides for the installed SDK, link what you report, and the ground rules for integrating a benchmark, evaluating, training and serving. |
 | [`set-up-benchmark`](skills/set-up-benchmark/SKILL.md) | Take a benchmark from a repository to ready on Trajectory by packaging its tasks, harness and grader, uploading it to an agent, building its runtime images and checking readiness. |
 | [`fix-benchmark`](skills/fix-benchmark/SKILL.md) | Work out why a Trajectory benchmark cannot launch or does not grade and fix it in the benchmark's source. |
 | [`run-eval`](skills/run-eval/SKILL.md) | Run an evaluation on a Trajectory benchmark and read its result, from choosing the benchmark and model through an agreed plan and cost to the score. |
@@ -100,7 +100,7 @@ only check, so keep these tools on "ask". See https://docs.trajectory.ai for the
 ## Updates
 
 The skills are written in Trajectory's own repositories and copied here;
-[SOURCE.md](SOURCE.md) names where each comes from and the commit this copy was taken at.
+[SOURCE.md](SOURCE.md) records the source of each copy.
 To pick up a new copy:
 
 - `npx skills`: `npx skills update`.

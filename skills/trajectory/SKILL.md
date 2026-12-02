@@ -1,6 +1,6 @@
 ---
 name: trajectory
-description: Use the Trajectory SDK to integrate specs (benchmarks), evaluate or train models, inspect run results, and serve checkpoints.
+description: Use the Trajectory SDK to integrate specs, evaluate or train models, inspect run results, and serve checkpoints.
 ---
 
 # Trajectory
@@ -18,17 +18,17 @@ or uses a saved `tj login` profile. Run
 If authentication is missing, ask the user to complete `tj login --no-browser`;
 never ask them to paste a secret into the conversation. Do not wait for interactive
 input inside ordinary commands. Use `--json` and `--non-interactive` for automation.
-Discover commands and schemas with `tj schema --json` and bundled guidance
-with `tj docs --json`.
+Discover commands and schemas with `tj schema --json`.
 
 Use the project's Python environment for SDK calls and guide discovery (for example,
-`uv run python` in a uv project). The installed SDK's signatures and bundled guides are
-the API contract; do not assume this skill's installation upgraded that SDK. Find the bundled docs directory
-(it holds `agent.mdx`, `platform.mdx`, and `guides/`) in the `directory` field of
-`tj docs --topic index --json`. This works in both wheel and editable SDK installs.
-If a guide this skill names is missing there, the installed SDK predates it: upgrade
-`trajectory-sdk` within the project's constraints, or read the guide at
-`https://docs.trajectory.ai/<path>` (for example, `guides/images.mdx` is `/guides/images`).
+`uv run python` in a uv project). Run `tj docs --topic index --json` to find the guides:
+
+- If the result includes `directory`, read the bundled guides there.
+- Otherwise, follow the Markdown links in `content`. You can also open the
+  [published index](https://docs.trajectory.ai/llms.txt) directly.
+
+Check the installed SDK's signatures before using an online example. If the SDK has
+no `client.projects` or `client.specs`, upgrade `trajectory-sdk` within the project's constraints.
 Use the installed CLI command supplied in the onboarding prompt when `tj` is not on PATH.
 The [cookbook](https://github.com/Trajectorylabs/trajectory-cookbook) offers worked examples.
 
@@ -40,7 +40,7 @@ When work finishes, report its outcome and link again. Link the evidence behind 
 or failures: a selected trajectory, training step, comparison, or deployed model. Place
 links beside the relevant claim; use the run link when a more specific selection is unavailable.
 
-Use `PlatformLinks` from `trajectory.lib.platform_links`; see bundled `platform.mdx`.
+Use `PlatformLinks` from `trajectory.lib.platform_links`; see `platform.mdx`.
 Use `PlatformLinks(organization_key)` with the verified organization key, or
 `PlatformLinks.from_client(client)` to look it up once. Links default to
 `https://platform.trajectory.ai`. For internal staging or local development, use the API and
@@ -52,7 +52,7 @@ human can inspect or decide next. Local-only findings need no platform link.
 
 ## Integrate a spec
 
-Read the bundled `agent.mdx` and `guides/spec.mdx`. Adapt examples to the source
+Read `projects.mdx` and `guides/spec.mdx`. Adapt examples to the source
 spec's tasks, tools, and scoring.
 For an existing scorer, Inspect harness, or diagnostic files, read
 `guides/source-graders.mdx`, `guides/inspect.mdx`, or `guides/diagnostic-artifacts.mdx`.
@@ -63,7 +63,7 @@ Trace the source task loader, actor and tools, grader, and result reader. Preser
 inputs, call order, state, and primary score. Keep private grader inputs, answers, and
 credentials outside actor-visible tools; check what those tools can access.
 
-- Reuse a suitable agent and spec before creating another. Keep source task IDs and
+- Reuse a suitable project and spec before creating another. Keep source task IDs and
   splits when selecting a subset. Register a revised harness under the same spec
   name and retain its new `bench_id`.
 - Route managed model calls to the selected actor. Keep source-fixed judges separate
@@ -80,9 +80,11 @@ diagnostic or eval, with the model and `options` you will train with, before sca
 check each task's ending and reward and the source tools and grader, not only the image
 build or aggregate score.
 
+To train a decision model, read `guides/decision-training.mdx`.
+
 ## Evaluate or train
 
-Read the bundled `guides/evaluations.mdx` or `guides/training.mdx` as needed.
+Read `guides/evaluations.mdx` or `guides/training.mdx` as needed.
 Check supported models and options, preserve source generation settings through the run's
 `options` (they override request values in managed runs), and budget for grading. Before
 training, check eligible endings and the planned sample budget. Watch attempted and graded
@@ -96,7 +98,7 @@ attributing a score change to training. A smoke eval does not establish improvem
 
 ## Serve a checkpoint or capture application traffic
 
-Read the bundled `guides/deployments.mdx`.
+Read `guides/deployments.mdx`.
 Verify a completed, nonempty answer, and remove temporary deployments when finished.
 Promoting an active production model requires the customer's authorization.
 For application traffic, see `guides/production-traces.mdx` (private beta) and retain
@@ -105,7 +107,7 @@ To download a checkpoint's weights, read `guides/checkpoint-downloads.mdx` (priv
 
 ## Inspect or recover a run
 
-Read the bundled `reference/troubleshooting.mdx`; search it for the error text or symptom.
+Read `reference/troubleshooting.mdx`; search it for the error text or symptom.
 
 Use the saved operation or run ID. After a local timeout, retrieve that remote operation
 before creating another; stopping a client does not cancel its run. Never complete a
