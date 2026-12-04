@@ -26,7 +26,7 @@ answer says which is which. Every experiment is a proposal for the person to lau
 
 | Cause | Evidence | Cheapest experiment |
 | --- | --- | --- |
-| Too few trajectories per point | Checks 3 and 4: small `trajectory_count`, `batch_size` or `group_size` | None; judge the trend over several steps |
+| Too few contributing rewards per point | Checks 3 and 4: small `reward_count`, not total `trajectory_count` | None; compare matched windows and their uncertainty |
 | The grader is not deterministic | Check 6: the same answer scores differently | Grade one fixed answer several times in a diagnostic |
 | Held-out rounds are small | Check 4: few `expected_samples` or many failed | An eval of one checkpoint on the full test split |
 
@@ -45,11 +45,18 @@ The API does not return these. Check 7 reads them when a tool for them is availa
 otherwise a cause that depends on them stays a hypothesis. Names vary with the algorithm
 and backend, so list them and pick by meaning.
 
+`train/reward_health/` metrics without `_unfiltered` describe selected training trajectories. Keep that
+population separate from all collected rollouts and step summaries. For example, matching
+selected zero-reward and truncation rates cannot rule out zero-reward finished or discarded
+rollouts elsewhere in the run. Retrieve unfiltered evidence before making that broader claim.
+Matching marginal rates alone do not prove overlap; forced endings also include timeouts.
+Use joint metrics or trajectory records to connect an ending with its reward.
+
 | Signal | What counts |
 | --- | --- |
-| Loss | Flat while groups carry signal: updates too small |
-| KL | Near zero throughout: the policy is not moving. Spiking before reward falls: updates too large |
-| Entropy, else token surprisal or mean log-probability | Near zero: the policy collapsed onto one behaviour, so rewards in a group tie |
-| Gradient norm | At the clip value on every step, or near zero: the same two stories as KL |
-| Learning rate applied | Against the options and the schedule in `guides/training.mdx`: still in warm-up, or decayed away, explains a flat stretch |
+| Loss | Flat while groups carry signal: inspect actual updates before attributing it to small updates |
+| Sampler–learner KL | `train/kl_estimate_k3_mean` and `optim/kl_sample_train_v2` compare sampling and training policies, not the initial or reference policy. Small values can reflect fresh samples; changes alone do not establish update size or total policy drift |
+| Entropy | A measured drop plus repeated behaviour can support collapse; sampled-token surprisal or mean log-probability alone cannot establish full-distribution entropy or collapse |
+| Gradient norm | Compare the same normalization and population with actual clipping and updates; a small norm alone does not establish a small policy update |
+| Learning rate applied | Against the options and the schedule in the [training guide](https://docs.trajectory.ai/guides/training.md): still in warm-up, or decayed away, explains a flat stretch |
 | Reward health rates | Zero-reward rate near 1: nothing scores, and check 6 says why. Forced-termination rate high: rollouts are cut off. Forced full-reward rate above zero: full reward for rollouts that never finished |
