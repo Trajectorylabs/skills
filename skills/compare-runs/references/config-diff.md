@@ -2,7 +2,7 @@
 
 A run's config is its `options` plus `bench_id`, `base_model_slug` and
 `parent_checkpoint_id`, and for an eval `task_selection`, `total_rollouts`,
-`training_run_id` and `step`. `guides/training.mdx` ("Training options") defines every
+`training_run_id` and `step`. The [training guide](https://docs.trajectory.ai/guides/training.md) ("Training options") defines every
 option; report values and cite it for meaning.
 
 ## How to diff
@@ -32,5 +32,6 @@ The first group makes the runs incomparable; the rest are candidate explanations
 | Throughput | `max_concurrent_trajectories`, `val_max_concurrent_trajectories`, `batch_timeout_seconds` | Speed and spend; rarely explains reward |
 
 Several differences at once cannot be told apart from reward alone: say which one the step
-summaries or trajectories support. No differences is a finding too: the runs diverged on
-environment or run-to-run noise.
+summaries or trajectories support. No recorded config differences is a finding too; it does not
+prove that the environment, grader, data or effective defaults were identical. Attribute the
+observed gap to a specific cause only when the evidence distinguishes it from those alternatives.
