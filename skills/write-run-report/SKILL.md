@@ -58,8 +58,3 @@ win: send the summary section alone, in that surface's syntax, and offer the res
 - Advice the evidence does not support.
 - Secrets, and private task content beyond the lines that make the point.
 - Identifiers the reader did not use and cannot look anything up by.
-
-## 4. Before you send it
-
-Check each number against the result it came from, each link against what it opens, each
-quote against the trajectory text, and the summary against the body.

@@ -17,8 +17,9 @@ For an SFT run's loss question, use `explain-run` and its SFT loss guidance; the
 group checks here do not diagnose supervised loss. A loss curve alone does not establish its
 cause, convergence or a future stopping threshold.
 
-Do every check in order. The only early exits are in check 2. Check 6 reads trajectories
-and is never skipped: the numbers show that reward is stuck, only trajectories show why.
+Start with the fastest signal (run status and progress) and pull whichever checks below are
+needed to confirm the root cause. When aggregates show that reward stalled without explaining
+why, inspect trajectories (check 6) rather than guessing from summary metrics alone.
 [references/checks.md](references/checks.md) lists what a bad result looks like.
 
 ## 1. Find the run
