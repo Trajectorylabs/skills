@@ -82,7 +82,8 @@ An organization runs at most 3 builds at once. A yes covers this build only.
 
 Request `startEnvBuild` with `request_write` and the body
 `{"dataset_id": "DATASET_ID", "budget_usd": 300}`. Once approved, its `response` is the
-build: give its `build_id` and status (`queued`).
+build: call `show_env_build` with its `build_id` when available so the chat shows a live
+status card, and give its `build_id` and status (`queued`).
 
 ## 4. Wait
 
@@ -99,8 +100,9 @@ it saved, and download `manifest.json`, `report.json` and `report.md` with
 that far; if `has_artifacts` is false, skip the artifact routes and report its status and spend.
 
 - `failed` or `interrupted`: quote the manifest's `reason`, and give `spent_usd` against the
-  budget.
-- `cancelled`: say what it spent.
+  budget. Offer to retry the build in place with `retryEnvBuild` (same `build_id`, resumes from
+  completed stages; pass a higher `budget_usd` only if the prior budget was spent).
+- `cancelled`: say what it spent, and offer to retry it in place with `retryEnvBuild`.
 - `draft_ready`: report these, with their numbers.
   - Release gates: each gate in the manifest's `release.gates` with its result (`null`
     means not checked), the names in `release.failed`, and `release.publishable`.
@@ -150,7 +152,8 @@ Only when asked, for a `draft_ready` build:
   model of the one evaluation it starts; use the model their traces came from unless they
   say otherwise. `name` is optional.
 - Request `publishEnvBuild` with the build ID as `target_id` and the body
-  `{"project_id": "...", "smoke_eval_model": "..."}`.
+  `{"project_id": "...", "smoke_eval_model": "..."}`. Once approved, call `show_env_build`
+  with the build ID when available so the live card tracks publishing through completion.
 - The build reads `publishing`, then `published` with the spec in `bench_id`. If it returns
   to `draft_ready` with a `publish_error`, quote it. This session is not told when a publish
   ends: read the build when asked.

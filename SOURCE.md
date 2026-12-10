@@ -8,7 +8,7 @@ them here; edit the source and let the copy follow.
 The ten task skills come from `Trajectorylabs/trajectory` at
 `backend/api/artemis/plugin/skills/`.
 
-- Copied from `Trajectorylabs/trajectory` at `0cd87fc55bfcbba4a7349a1b7c40c7a5806c4fff` (`main`).
+- Copied from `Trajectorylabs/trajectory` at `6516ad5459ad2ad035442083ad33e75a1dc051b6` (`main`).
 
 A workflow in that repository opens a pull request here whenever they change on its
 `main`, and rewrites the line above.

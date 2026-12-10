@@ -30,10 +30,10 @@ from trajectory import Client
 SPEC_ID = "bm_verified"
 client = Client()
 with ThreadPoolExecutor(max_workers=8) as pool:
-    details_job = pool.submit(
-        client.specs.details.retrieve, SPEC_ID,
-        include_tasks=True, include_tools=True, include_runtimes=True,
-    )
+    details_job = pool.submit(client.specs.details.retrieve, SPEC_ID)
+    tasks_job = pool.submit(lambda: list(client.specs.tasks.list(SPEC_ID, limit=200)))
+    tools_job = pool.submit(lambda: list(client.specs.tools.list(SPEC_ID, limit=200)))
+    runtimes_job = pool.submit(lambda: list(client.specs.runtimes.list(SPEC_ID, limit=200)))
     readiness_job = pool.submit(
         client.specs.retrieve_readiness, SPEC_ID, extra_query={"refresh": False},
     )
@@ -42,7 +42,12 @@ with ThreadPoolExecutor(max_workers=8) as pool:
     completed_job = pool.submit(
         client.evals.runs.list, SPEC_ID, status=["completed"], limit=1,
     )
-    details = details_job.result().model_dump(mode="json")
+    details = {
+        **details_job.result().model_dump(mode="json"),
+        "tasks": [task.model_dump(mode="json") for task in tasks_job.result()],
+        "tools": [tool.model_dump(mode="json") for tool in tools_job.result()],
+        "runtimes": [runtime.model_dump(mode="json") for runtime in runtimes_job.result()],
+    }
     readiness = readiness_job.result().model_dump(mode="json")
     training_page, eval_page = training_job.result(), eval_job.result()
     training = [run.model_dump(mode="json") for run in training_page.items]
