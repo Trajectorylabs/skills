@@ -119,6 +119,26 @@ that far; if `has_artifacts` is false, skip the artifact routes and report its s
     `fidelity.html` shows each judged pair, real reply beside the environment's.
   - Validation: `validate.pass` and the checks that failed.
   - Spend: `report.json`'s `spend_usd` against the budget.
+  - Before handing over the draft, read `GET /BUILD_ID/artifacts/spec/stage/manifest.json`
+    in the script. Check its `tasks` for references to the organization secret
+    `OPENROUTER_API_KEY`. Look for `{"secret_ref": "OPENROUTER_API_KEY"}` in `env_vars`
+    values, or the literal `${secret:OPENROUTER_API_KEY}` in values of `env_vars`,
+    `env_resources.env`, `graders[].config.env` or `graders[].grader.config.env`.
+    Have the script return only whether it found a reference. Give the notice below only
+    when it did, regardless of model names or mentions in the report.
+
+When the draft references the key, explain at handoff that the organization needs it to run
+the draft's OpenRouter model calls (for example, to grade task outcomes in the smoke eval).
+If they haven't configured it yet, direct them to **Settings → Organization secrets → Add
+secret** to save it as `OPENROUTER_API_KEY` before publishing this draft. A reference alone
+does not tell you whether it is configured. Never ask for the value in chat or display it.
+
+Link **Organization secrets** at `<platform-origin>/<organization_key>/settings#organization-secrets`.
+Use the origin and org key from a platform link returned for this organization. Otherwise
+get the key from `client.organizations.retrieve_current()["organization_key"]` and use the
+platform origin for this API environment as in the `trajectory` skill
+(`https://platform.trajectory.ai` for production). If either is unknown, give the Settings
+navigation above.
 
 ## 6. Hand over the files
 
@@ -154,6 +174,9 @@ Only when asked, for a `draft_ready` build:
 - Request `publishEnvBuild` with the build ID as `target_id` and the body
   `{"project_id": "...", "smoke_eval_model": "..."}`. Once approved, call `show_env_build`
   with the build ID when available so the live card tracks publishing through completion.
+- If publish returns 409 listing organization secrets that are not configured, name only
+  the secrets it lists. Give the Organization secrets link or navigation above, and ask the
+  person to add them there and retry publishing the same build ID. The draft is saved.
 - The build reads `publishing`, then `published` with the spec in `bench_id`. If it returns
   to `draft_ready` with a `publish_error`, quote it. This session is not told when a publish
   ends: read the build when asked.
