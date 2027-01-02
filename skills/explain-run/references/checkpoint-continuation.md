@@ -1,13 +1,42 @@
 # Continue from a checkpoint
 
-Read the original run, its progress and a committed checkpoint belonging to that run.
-A cancelled run is not restarted in place: a new run names its `parent_checkpoint_id`.
-Read `options.algorithm` before choosing a restore mode: SFT and RL expose different APIs.
+Choose the API for the requested training algorithm. Check the source run's
+`options.algorithm` for compatibility. For a continuation of the same run, use its
+algorithm. Reuse verified settings on follow-ups. If the checkpoint belongs to a
+different run, read that run. Fetch progress only when the answer depends on it.
+
+Answer restore questions from the run and this reference. If the checkpoint is unknown,
+explain the options conditionally. Public docs cannot tell you which checkpoints a run
+saved or what state they contain.
+
+Before recommending a particular checkpoint or preparing a launch, verify that it is
+committed and belongs to the source run. A cancelled run stays cancelled. A new run
+names the checkpoint as `parent_checkpoint_id`.
 
 ## SFT: start a new budget from the weights
 
-When `options.algorithm` is `sft`, create a new SFT run with `parent_checkpoint_id`, the
-matching `base_model_slug` and a finalized `dataset_id`. The parent supplies weights only.
+An RL or SFT checkpoint can supply weights. Before recommending a specific launch,
+verify the parent's `base_model_slug` appears in the `models` list returned by
+`GET /api/v1/train_sft/options`. The RL catalog includes models that cannot run SFT.
+Verify the dataset is finalized with both `train_count > 0` and `test_count > 0`
+(held-out examples).
+
+Check the checkpoint's backend. Public SFT currently uses Tinker. Even a weights-only
+restore requires matching backends. A TCLI checkpoint fails this check because supplying
+its ID cannot switch SFT to TCLI. A Fireworks LoRA checkpoint is rejected because
+Fireworks SFT is disabled.
+
+SFT inherits the parent's training mode. Check `options.full_parameter` on the source
+run. A full-parameter parent requires full-parameter access for the organization and
+a model that supports that mode. The SFT catalog alone cannot verify these conditions.
+Do not send `full_parameter` in the SFT request.
+
+If a check fails, explain the blocker. If the backend or other evidence is unknown,
+keep the advice conditional and say what remains to check.
+
+Explain how the user can call `POST /api/v1/train_sft` with `parent_checkpoint_id`,
+the matching `base_model_slug` and the eligible `dataset_id`.
+Artemis cannot submit this request for approval. The parent supplies weights only.
 The optimizer, learning-rate schedule, global step and dataset position reset. Set
 `options.num_steps=25` for 25 new optimizer updates from step zero, even if the parent
 stopped at step 57 of 100. Omitting `num_steps` estimates one pass over the new run's
@@ -19,29 +48,65 @@ selective restoration for a new SFT run. Recorded SFT options include fields suc
 `algorithm` and `dataset_id` that are not accepted inside the launch request's `options`;
 do not replay the recorded object wholesale.
 
+## RL: check what can be restored
+
+The training CLI's `--dry-run` validates the local request schema. It cannot check the
+checkpoint or confirm that a run can launch.
+
+Both continuation and forks require a matching model, backend and training mode.
+
+To start RL from an SFT checkpoint, fork with `load_weights_only=true` and leave
+`load_dataset` false or omitted. Full continuation requires the same algorithm. The
+SFT dataset cursor cannot transfer to an RL spec's rollout and batch collector.
+Set `num_steps` to the new RL update budget.
+
+For full continuation or a fork with `load_dataset=true`, copy the source run's dataset,
+rollout orchestrator and batch collector settings into the launch request. Restoring
+the data position requires these settings to match, including nondefault filters.
+For example, `train_on_truncation` and `train_on_error` change which rollouts the
+batch collector accepts. To change either filter, fork with `load_weights_only=true`
+and leave `load_dataset` off. This starts a new step budget and resets the data position.
+
+On a full continuation, preserve the saved settings even for a legacy checkpoint with
+`density_aware_training=true` and `train_on_truncation=false`. A fork rejects that
+combination and cannot restore that checkpoint's dataset position. To turn off truncation
+training on a fork, also set `density_aware_training=false`.
+
+Keep the source `temperature` to reproduce its sampling behavior. Changing `temperature`
+alone does not require resetting the data position. RL training separately requires
+`top_p=1` and `top_k=-1` regardless of the checkpoint.
+
 ## RL: continue the saved state
 
 - Leave `load_weights_only` false or omitted. Leave `load_optimizer`, `load_scheduler` and
   `load_dataset` false or omitted too: full continuation already restores the optimizer,
   learning-rate schedule, global step and dataset position. Setting those selective flags
   true with `load_weights_only=false` is invalid.
-- Continuation preserves the parent's saved global training target. A checkpoint at global
-  step 57 with a saved target of 100 has 43 updates remaining. Do not pass 43 as an additional
-  budget, or promise that changing `num_steps` extends a full continuation beyond its saved
-  target. Preserve the model, backend, training mode, algorithm and dataset/collection
-  configuration, including batch settings.
-- A checkpoint's `step_index` is global. Progress `completed_steps` can count work local to
-  a continued run; do not substitute it for the checkpoint's global step.
+- Preserve the algorithm. Explain that full continuation restores both the global step
+  and the saved total target. Keep `num_steps` at the original total. Changing it cannot
+  extend the saved target.
+- When calculating remaining updates, tell the user which numbers are verified. Public
+  checkpoint metadata shows the global `step_index` but omits the saved target. Treat the
+  configured total as an assumption. If the saved target is 100 and the global step is 57,
+  43 updates remain. Progress `completed_steps` can count only work local to a continued run.
 
 ## RL: start a new budget from the weights
 
 Set `load_weights_only=true` to reset the global step to zero and use `num_steps` for the
 new run's update budget. The optimizer, schedule and dataset position reset by default.
-Only in this mode may `load_optimizer`, `load_scheduler` or `load_dataset` selectively
-restore more state. Loading the optimizer can retain its running averages while using a
-new learning rate; loading the scheduler also restores the parent's learning rate and
-schedule horizon with its parent-step offset, so a new update budget does not stretch that
-schedule. Loading the dataset position requires matching dataset and batch settings.
+Only in this mode can you selectively restore more state. For each flag you recommend,
+explain what must be saved and what must match, even if the user expects a match.
+
+- `load_optimizer=true` requires saved optimizer state. To keep Adam moments with a
+  new `learning_rate`, leave `load_scheduler` false or omitted.
+- `load_scheduler=true` restores the parent's learning rate and schedule horizon with
+  its parent-step offset. A new update budget does not stretch the saved schedule.
+  Omit `learning_rate`, `lr_warmup_steps`, `lr_hold_steps` and `lr_min_ratio` or match
+  their saved values. A mismatch returns 422. To change any of them, leave
+  `load_scheduler` false or omitted.
+- `load_dataset=true` requires a saved data position. Spell out the compatibility check:
+  the dataset, rollout orchestrator and batch collector settings must match the parent's.
+
 Explain which state resets and which carries over before asking for launch approval.
 
 ## State what the evidence proves

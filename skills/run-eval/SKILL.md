@@ -23,7 +23,8 @@ deployment.
 - Spec: its ID (`bench_id`) given, or `tj specs list --json` and ask which one.
   `tj specs readiness BENCH_ID --json` must say ready. If not, report
   `unready_task_image_counts` and `missing_secret_names` and stop: the spec needs
-  fixing before an eval.
+  fixing before an eval. For missing secrets, direct the person to **Settings → Secrets → Add
+  secret** at `<platform-origin>/<organization_key>/settings#organization-secrets`.
 - A base model: `tj evals models --json` for models and prices, then
   `tj evals options --bench-id BENCH_ID --json` for the bounds of the one you recommend.
 - A trained checkpoint: `client.rl.checkpoints.list(training_run_id)`, then pass its

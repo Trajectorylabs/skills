@@ -1,6 +1,6 @@
 ---
 name: start-training
-description: Size, launch and watch a first training run on a Trajectory spec (formerly a benchmark), with an agreed budget and a rule for when to stop. Use when someone wants to train or fine-tune a model on a spec or benchmark, start a smoke training run, or resume training from a checkpoint.
+description: Size, launch and watch an RL training run on a Trajectory spec (formerly a benchmark), with an agreed budget and a rule for when to stop. Use for RL training on a spec, a smoke training run, or resuming RL from a checkpoint.
 metadata:
   artemis-requires: sandbox writes
   artemis-user-invocable: "true"
@@ -9,6 +9,9 @@ metadata:
 ---
 
 # Start training
+
+`tj training create` launches RL only. For SFT, explain the SFT API request without
+requesting launch approval. This applies even when the parent checkpoint came from RL.
 
 Builds on the `trajectory` skill: connect, find IDs and link resources the way it says.
 The [training guide](https://docs.trajectory.ai/guides/training.md) defines every option and how each affects spend; [pricing](https://docs.trajectory.ai/pricing.md) has
@@ -48,6 +51,8 @@ not establish improvement.
   rates, plus sandbox time, plus grading if a model grades. With no baseline, say the
   estimate is a guess.
 - Resuming: follow the [checkpoint continuation reference](../explain-run/references/checkpoint-continuation.md).
+  When restoring dataset position, copy the source run's rollout orchestrator and
+  batch collector settings instead of applying the first-run defaults above.
   State whether this continues the saved global target or starts a new update budget;
   do not combine full continuation with the selective restore flags.
 
