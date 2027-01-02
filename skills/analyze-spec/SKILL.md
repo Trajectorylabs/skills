@@ -37,10 +37,10 @@ with ThreadPoolExecutor(max_workers=8) as pool:
     readiness_job = pool.submit(
         client.specs.retrieve_readiness, SPEC_ID, extra_query={"refresh": False},
     )
-    training_job = pool.submit(client.rl.runs.list, SPEC_ID, limit=20)
-    eval_job = pool.submit(client.evals.runs.list, SPEC_ID, limit=20)
+    training_job = pool.submit(client.specs.list_training_runs, SPEC_ID, limit=20)
+    eval_job = pool.submit(client.specs.list_evaluation_runs, SPEC_ID, limit=20)
     completed_job = pool.submit(
-        client.evals.runs.list, SPEC_ID, status=["completed"], limit=1,
+        client.specs.list_evaluation_runs, SPEC_ID, status=["completed"], limit=1,
     )
     details = {
         **details_job.result().model_dump(mode="json"),
@@ -100,6 +100,10 @@ scanning its history. Full task coverage does not require reading every old run.
 SDK page iteration follows every page; `limit` sets page size, not a total, while `.items`
 is one page. Do not combine iteration with a cursor loop. Check tasks read against tasks
 declared before claiming full coverage.
+When a follow-up only needs split counts or a few example tasks from one split rather than a full
+category-by-split audit, use `client.specs.tasks.count(SPEC_ID, split="test").task_count` or one
+page `client.specs.tasks.list(SPEC_ID, split="test", limit=20).items` instead of scanning every
+task.
 Missing or hidden task messages, commands, tools or runtimes are an access gap, not proof
 that the spec has no prompt, harness or grader. Readiness checks image preparation, not
 grading correctness. This batch already reads the same fields as `get_spec_details`;

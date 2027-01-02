@@ -5,7 +5,7 @@ that explain most reward questions:
 
 | Pattern | What it usually means | Check next |
 | --- | --- | --- |
-| `no_signal_groups` close to `completed_groups` | Most groups got identical rewards, so group-relative training learns little from them | `all_success_groups` (tasks too easy) versus `all_failed_groups` (too hard, or grading broken) |
+| `no_signal_groups` close to `completed_groups` | Most groups got identical rewards, so group-relative training learns little from them | `all_success_groups` (tasks too easy) versus `all_failed_groups` (too hard, or grading broken); both are subsets of `no_signal_groups` (do not add them to it) |
 | `used_groups` near zero on a settled step | The trainer consumed almost nothing at that step | `discarded_groups` and `stale_groups`; stale groups started from a policy older than the run's `max_staleness` allows |
 | `pending_groups` above zero | Groups the trainer may still consume; the step is not final | `settled` |
 | `error_count` high | Trajectories ended in `ERROR`; their reward is not meaningful and training skips them by default | `termination_reasons`, then a trajectory's `error` and steps |

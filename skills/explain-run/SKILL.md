@@ -28,9 +28,9 @@ Read only. Never cancel, resume or relaunch a run while explaining it.
 If the run failed, lead with `failure.code` and `failure.message`, quoted. Do not guess a
 cause the record does not show.
 
-For continuing a failed or cancelled run from a checkpoint, read the
-[checkpoint continuation reference](references/checkpoint-continuation.md). Check whether the run
-is SFT or RL, then explain the supported restore mode and new or remaining budget before
+For training from a checkpoint, read the
+[checkpoint continuation reference](references/checkpoint-continuation.md). Check the source
+and requested training algorithms, then explain the restore mode and step budget before
 proposing settings. A saved checkpoint alone does not prove that all training state can be
 restored or that its weights are healthy.
 
@@ -94,7 +94,9 @@ restarting from the base model as a demonstrated remedy without evidence.
    rollouts against `total_rollouts` before any mean. A mean over half the rollouts is a
    partial result; say so.
 2. `final_reward_mean` is authoritative only when the eval completed;
-   `provisional_reward_mean` covers scored rollouts so far.
+   `provisional_reward_mean` covers scored rollouts so far. Canonical eval means cap `TRUNCATION`
+   rollouts at `0` (`min(reward, 0)`), so positive raw `trajectory.reward` on a truncated rollout
+   does not earn credit in the eval mean.
 3. If it evaluated a checkpoint, `training_run_id` and `step` on the eval run name it.
 4. `list_trajectories` with `eval_run_id` for failed or low-reward examples, then
    `get_trajectory_steps` to see why.

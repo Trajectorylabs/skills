@@ -57,7 +57,9 @@ list what differs before comparing any number:
 1. `get_eval_progress` for each: scored, failed and cancelled counts first. A run
    with many failed rollouts has a mean over fewer tasks.
 2. Then the means: `final_reward_mean` for completed evals, otherwise
-   `provisional_reward_mean`, labelled as provisional.
+   `provisional_reward_mean`, labelled as provisional. Note that canonical eval means cap
+   `TRUNCATION` rollouts at `0` (`min(reward, 0)`), so averaging raw `trajectory.reward` across
+   truncated rollouts with positive raw scores will exceed the reported eval mean.
 3. With a few dozen rollouts, a difference of a few points can be noise. Give the counts so
    the reader can judge, and do not call a small gap a win.
 4. For a per-task view, list each run's trajectories with `list_trajectories` and
